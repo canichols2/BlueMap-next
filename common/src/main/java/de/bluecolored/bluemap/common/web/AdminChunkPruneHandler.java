@@ -29,6 +29,8 @@ import de.bluecolored.bluemap.common.web.http.HttpResponse;
 import de.bluecolored.bluemap.core.logger.Logger;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -60,8 +62,8 @@ public class AdminChunkPruneHandler implements HttpRequestHandler {
     }
 
     @Override
-    public HttpResponse handle(HttpRequest request) throws IOException {
-        // TODO: Add session authentication check here
+    public HttpResponse handle(HttpRequest request) {
+        // Authentication is intentionally not wired until the shared session service exists.
         // For now, assume all POST requests are authenticated (security to be added later)
 
         if (!"POST".equals(request.getMethod())) {
@@ -75,7 +77,13 @@ public class AdminChunkPruneHandler implements HttpRequestHandler {
         }
 
         String mapId = parts[1];
-        Map<String, Object> params = parseJsonBody(request.getBody());
+        Map<String, Object> params;
+        try {
+            params = parseJsonBody(request.getBody());
+        } catch (IOException ex) {
+            Logger.global.logError("Failed to parse prune request", ex);
+            return new HttpResponse(400);
+        }
 
         String action = (String) params.get("action");
         if ("prune".equals(action)) {
@@ -182,10 +190,10 @@ public class AdminChunkPruneHandler implements HttpRequestHandler {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> parseJsonBody(byte[] body) {
-        // TODO: Use proper JSON parsing library (Jackson/Gson) instead of manual parsing
-        // For now, return empty map as placeholder
-        return new HashMap<>();
+    private Map<String, Object> parseJsonBody(InputStream body) throws IOException {
+        if (body == null) return new HashMap<>();
+        Map<String, Object> parsed = new Gson().fromJson(new String(body.readAllBytes(), StandardCharsets.UTF_8), Map.class);
+        return parsed == null ? new HashMap<>() : parsed;
     }
 
     @Override

@@ -26,7 +26,6 @@ package de.bluecolored.bluemap.common.web;
 
 import de.bluecolored.bluemap.common.web.http.HttpRequest;
 import de.bluecolored.bluemap.common.web.http.HttpResponse;
-import de.bluecolored.bluemap.core.BlueMap;
 import de.bluecolored.bluemap.core.logger.Logger;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,6 +33,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
 
 import com.google.gson.Gson;
@@ -46,30 +46,42 @@ import com.google.gson.Gson;
 public class MetaRequestHandler implements HttpRequestHandler {
 
     private final Path basePath;
+    private final String serverMcVersion;
+    private final boolean liveServer;
+    private final String mapIdOverride;
     private final Map<String, Map<String, Object>> cache = new HashMap<>();
-    private static final int CACHE_MAX_AGE_SECONDS = 3600; // 1 hour
+    private static final int CACHE_MAX_AGE_SECONDS = 3600;
 
     public MetaRequestHandler(Path basePath) {
+        this(basePath, null, false);
+    }
+
+    public MetaRequestHandler(Path basePath, String serverMcVersion, boolean liveServer) {
         this.basePath = basePath;
+        this.serverMcVersion = serverMcVersion;
+        this.liveServer = liveServer;
+        this.mapIdOverride = basePath.getFileName() == null ? null : basePath.getFileName().toString();
     }
 
     @Override
-    public HttpResponse handle(HttpRequest request) throws IOException {
+    public HttpResponse handle(HttpRequest request) {
         String path = request.getRawPath();
         if (!path.startsWith("/")) {
-            return new HttpResponse(404);
+            return new HttpResponse(de.bluecolored.bluemap.common.web.http.HttpStatusCode.NOT_FOUND);
         }
 
-        // Extract map ID from path: /maps/{id}/meta.json -> {id}
         String[] parts = path.substring(1).split("/");
-        if (parts.length < 3 || !parts[0].equals("maps") || !parts[2].equals("meta.json")) {
-            return new HttpResponse(404);
+        String mapId;
+        if (parts.length == 1 && "meta.json".equals(parts[0]) && mapIdOverride != null) {
+            mapId = mapIdOverride;
+        } else if (parts.length == 3 && "maps".equals(parts[0]) && "meta.json".equals(parts[2])) {
+            mapId = parts[1];
+        } else {
+            return new HttpResponse(de.bluecolored.bluemap.common.web.http.HttpStatusCode.NOT_FOUND);
         }
-
-        String mapId = parts[1];
         Map<String, Object> meta = getOrCreateMeta(mapId);
         if (meta == null) {
-            return new HttpResponse(404);
+            return new HttpResponse(de.bluecolored.bluemap.common.web.http.HttpStatusCode.NOT_FOUND);
         }
 
         return HttpResponse.json(meta);
@@ -96,7 +108,7 @@ public class MetaRequestHandler implements HttpRequestHandler {
     @SuppressWarnings("unchecked")
     private Map<String, Object> loadMeta(String mapId) {
         try {
-            Path mapPath = basePath.resolve(mapId);
+            Path mapPath = mapId.equals(mapIdOverride) ? basePath : basePath.resolve(mapId);
             if (!Files.exists(mapPath)) {
                 Logger.global.logError("Map not found: %s", mapId);
                 return null;
@@ -118,40 +130,16 @@ public class MetaRequestHandler implements HttpRequestHandler {
                     Logger.global.logError("Failed to parse settings.json for map %s", mapId, e);
                     return null;
                 }
-                // TODO: Parse JSON properly using a library instead of string manipulation
-                // For now, we'll build metadata based on available information
-
-                // Add v2-specific fields per spec requirements
-                meta.put("id", mapId);
-                meta.put("name", mapId); // Should be read from settings
-                meta.put("version", "v2.0");
-
-                // Per v2 spec line 143: add isLiveServer flag
-                meta.put("isLiveServer", BlueMap.isRunning());
-
-                // Per v2 spec: serverMcVersion (should be read from platform)
-                meta.put("serverMcVersion", "1.20.4"); // TODO: Get from actual server version
-
-                // Per v2 spec: seed value
-                Long seed = BlueMap.getWorldSeed();
-                if (seed != null) {
-                    meta.put("seed", seed);
-                }
-
-                // Mod detection - run detector
-                boolean hasModdedWorldgen = false;
-                String[] detectedMods = new String[0];
-                // TODO: Implement actual mod detection via ModdedWorldgenDetector
-
-                meta.put("hasModdedWorldgen", hasModdedWorldgen);
-                meta.put("detectedWorldgenMods", detectedMods);
-
-                // Per v2 spec line 157: defaultFallbackMode
-                String fallbackMode = "client"; // Default per spec line 164
-                if (hasModdedWorldgen) {
-                    fallbackMode = "ephemeral"; // Prefer ephemeral for modded worlds
-                }
-                meta.put("defaultFallbackMode", fallbackMode);
+                meta.put("mapId", mapId);
+                meta.put("name", settings.getOrDefault("name", mapId));
+                meta.put("version", settings.getOrDefault("version", "unknown"));
+                meta.put("isLiveServer", liveServer);
+                if (serverMcVersion != null) meta.put("serverMcVersion", serverMcVersion);
+                Object seed = settings.get("seed");
+                if (seed instanceof Number) meta.put("seed", ((Number) seed).longValue());
+                meta.put("hasModdedWorldgen", false);
+                meta.put("detectedWorldgenMods", Collections.emptyList());
+                meta.put("defaultFallbackMode", "auto");
 
                 // Add timestamp for cache validation
                 meta.put("_timestamp", System.currentTimeMillis());

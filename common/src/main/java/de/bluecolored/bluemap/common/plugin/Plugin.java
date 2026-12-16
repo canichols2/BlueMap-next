@@ -13,9 +13,6 @@
  *
  * The above copyright notice and this permission notice shall be included in
  * all copies or substantial portions of the Software.
-import de.bluecolored.bluemap.common.web.MetaRequestHandler;
-import de.bluecolored.bluemap.common.web.SessionAuthHandler;
-import de.bluecolored.bluemap.common.web.AdminChunkPruneHandler;
  *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -113,11 +110,6 @@ public class Plugin implements ServerEventListener {
     private RoutingRequestHandler webRequestHandler;
     private Logger webLogger;
 
-    // v2 upgrade: Admin handler fields
-    private MetaRequestHandler metaRequestHandler;
-    private SessionAuthHandler sessionAuthHandler;
-    private AdminChunkPruneHandler adminChunkPruneHandler;
-    private ChunkyGenerationQueue chunkyGenerationQueue;
 
     private Timer timer;
     private Map<String, MapUpdateService> mapUpdateServices;
@@ -250,25 +242,15 @@ public class Plugin implements ServerEventListener {
                             mapRequestHandler = new MapRequestHandler(storage.map(id));
                         }
 
+                        // v2 metadata is mounted inside the map handler so the route is exact
+                        // after the parent mount has stripped /maps/{id}.
+                        mapRequestHandler.route("/meta.json", new MetaRequestHandler(
+                                webroot.resolve(id),
+                                serverInterface.getMinecraftVersion(),
+                                true
+                        ));
                         webRequestHandler.mount("/maps/" + id, mapRequestHandler);
                     }
-                                        // v2 upgrade: Mount meta.json endpoint for all maps
-                                        this.metaRequestHandler = new MetaRequestHandler(basePath);
-                                        webRequestHandler.mount("/maps/*/meta.json", this.metaRequestHandler);
-
-                                        // v2 upgrade: Mount admin auth handler (gates all /admin/* routes)
-                                        this.sessionAuthHandler = new SessionAuthHandler(this);
-                                        webRequestHandler.route("/maps/*/admin/*", this.sessionAuthHandler);
-
-                                        // v2 upgrade: Mount specific admin handlers after auth gate
-                                        this.adminChunkPruneHandler = new AdminChunkPruneHandler(this);
-                                        webRequestHandler.mount("/maps/*/admin/prune", this.adminChunkPruneHandler);
-                                        webRequestHandler.mount("/maps/*/admin/clearcache", this.adminChunkPruneHandler);
-                                        webRequestHandler.mount("/maps/*/admin/tasks", this.adminChunkPruneHandler);
-
-                                        // v2 upgrade: Chunk generation queue
-                                        this.chunkyGenerationQueue = new ChunkyGenerationQueue(this);
-                                        webRequestHandler.route("/maps/*/generate/*", this.chunkyGenerationQueue);
 
 
                     // create web-logger

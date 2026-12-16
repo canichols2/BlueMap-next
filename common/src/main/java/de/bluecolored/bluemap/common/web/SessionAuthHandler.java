@@ -29,6 +29,9 @@ import de.bluecolored.bluemap.common.web.http.HttpResponse;
 import de.bluecolored.bluemap.core.logger.Logger;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import com.google.gson.Gson;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -70,7 +73,7 @@ public class SessionAuthHandler implements HttpRequestHandler {
     }
 
     @Override
-    public HttpResponse handle(HttpRequest request) throws IOException {
+    public HttpResponse handle(HttpRequest request) {
         if (!request.getRawPath().startsWith("/")) {
             return new HttpResponse(404);
         }
@@ -83,15 +86,16 @@ public class SessionAuthHandler implements HttpRequestHandler {
         String mapId = parts[1];
         String action = parts.length > 2 ? parts[2] : "";
 
-        switch (action) {
-            case "login":
-                return handleLogin(mapId, request);
-            case "logout":
-                return handleLogout(request);
-            case "session":
-                return checkSession(request);
-            default:
-                return new HttpResponse(404);
+        try {
+            return switch (action) {
+                case "login" -> handleLogin(mapId, request);
+                case "logout" -> handleLogout(request);
+                case "session" -> checkSession(request);
+                default -> new HttpResponse(404);
+            };
+        } catch (IOException ex) {
+            Logger.global.logError("Authentication request failed", ex);
+            return new HttpResponse(500);
         }
     }
 
@@ -182,7 +186,8 @@ public class SessionAuthHandler implements HttpRequestHandler {
     }
 
     private String getSessionIdFromCookie(HttpRequest request) {
-        String cookie = request.getHeader("Cookie");
+        de.bluecolored.bluemap.common.web.http.HttpHeader cookieHeader = request.getHeader("Cookie");
+        String cookie = cookieHeader == null ? null : cookieHeader.getValue();
         if (cookie == null) return null;
         
         for (String part : cookie.split(";")) {
@@ -200,9 +205,9 @@ public class SessionAuthHandler implements HttpRequestHandler {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> parseJsonBody(byte[] body) throws IOException {
+    private Map<String, Object> parseJsonBody(InputStream body) throws IOException {
         Gson gson = new Gson();
-        String jsonContent = new String(body, StandardCharsets.UTF_8);
+        String jsonContent = new String(body == null ? new byte[0] : body.readAllBytes(), StandardCharsets.UTF_8);
         return gson.fromJson(jsonContent, Map.class);
     }
 

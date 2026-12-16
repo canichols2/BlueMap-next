@@ -35,6 +35,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.google.gson.Gson;
 
 @Getter
 @Setter
@@ -45,6 +46,40 @@ public class HttpResponse implements Closeable, HttpHeaderCarrier {
     private @NonNull HttpStatusCode statusCode;
     private @NonNull @Singular Map<String, HttpHeader> headers = new LinkedHashMap<>();
     private @Nullable HttpResponseStreamWriter body;
+
+    public HttpResponse(int statusCode) {
+        this(statusFromCode(statusCode));
+    }
+
+    private static HttpStatusCode statusFromCode(int code) {
+        for (HttpStatusCode status : HttpStatusCode.values()) {
+            if (status.getCode() == code) return status;
+        }
+        throw new IllegalArgumentException("Unsupported HTTP status code: " + code);
+    }
+
+    public static HttpResponse json(Object value) {
+        HttpResponse response = new HttpResponse(HttpStatusCode.OK);
+        response.setHeader("Content-Type", "application/json");
+        response.setBody(new Gson().toJson(value));
+        return response;
+    }
+
+    public HttpResponse withJson(Object value) {
+        setHeader("Content-Type", "application/json");
+        setBody(new Gson().toJson(value));
+        return this;
+    }
+
+    public HttpResponse withHeader(String name, String value) {
+        setHeader(name, value);
+        return this;
+    }
+
+    public HttpResponse withCookie(String name, String value) {
+        setHeader("Set-Cookie", name + "=" + value);
+        return this;
+    }
 
     public void setBody(@Nullable InputStream body) {
         setBody(body == null ? null : asStreamWriter(body));
