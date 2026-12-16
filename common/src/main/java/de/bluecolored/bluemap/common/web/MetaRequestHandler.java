@@ -36,6 +36,8 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.google.gson.Gson;
+
 /**
  * Handles requests for /maps/{id}/meta.json files.
  * Returns metadata about a map including mod detection, generation status, and configuration flags.
@@ -106,6 +108,16 @@ public class MetaRequestHandler implements HttpRequestHandler {
             Path settingsPath = mapPath.resolve("settings.json");
             if (Files.exists(settingsPath)) {
                 String settingsJson = Files.readString(settingsPath);
+
+                // Parse settings JSON using Gson
+                Gson gson = new Gson();
+                Map<String, Object> settings;
+                try {
+                    settings = gson.fromJson(settingsJson, Map.class);
+                } catch (Exception e) {
+                    Logger.global.logError("Failed to parse settings.json for map %s", mapId, e);
+                    return null;
+                }
                 // TODO: Parse JSON properly using a library instead of string manipulation
                 // For now, we'll build metadata based on available information
 

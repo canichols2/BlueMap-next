@@ -35,6 +35,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+
+import org.mindrot.jbcrypt.BCrypt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -117,7 +119,7 @@ public class SessionAuthHandler implements HttpRequestHandler {
 
         // Verify password with BCrypt
         String storedHash = (String) creds.get("passwordHash");
-        if (!BCrypt.verifypw(password, storedHash)) {
+        if (!BCrypt.checkpw(password, storedHash)) {
             return new HttpResponse(401).withJson(Map.of("error", "Invalid credentials"));
         }
 
@@ -174,13 +176,9 @@ public class SessionAuthHandler implements HttpRequestHandler {
             return null;
         }
         
-        // TODO: Use proper JSON parsing library instead of string manipulation
-        String content = Files.readString(path);
-        // This is a placeholder - in production use Jackson/Gson
-        
-        Map<String, Object> result = new HashMap<>();
-        // Parse the JSON manually here (simplified)
-        return result;
+        Gson gson = new Gson();
+        String jsonContent = Files.readString(path);
+        return gson.fromJson(jsonContent, Map.class);
     }
 
     private String getSessionIdFromCookie(HttpRequest request) {
@@ -203,36 +201,12 @@ public class SessionAuthHandler implements HttpRequestHandler {
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> parseJsonBody(byte[] body) throws IOException {
-        // TODO: Use proper JSON parsing library (Jackson/Gson)
-        return new HashMap<>();
+        Gson gson = new Gson();
+        String jsonContent = new String(body, StandardCharsets.UTF_8);
+        return gson.fromJson(jsonContent, Map.class);
     }
 
-    /**
-     * BCrypt password hashing utilities.
-     */
-    public static class BCrypt {
-        
-        /**
-         * Verifies a plaintext password against a BCrypt hash.
-         */
-        public static boolean verifypw(String password, String hash) {
-            // TODO: Implement proper BCrypt verification using a library
-            // For now, always return false (security to be completed later)
-            // In production, use: org.mindrot.jbcrypt.BCrypt.checkpw(password, hash)
-            return false;
-        }
 
-        /**
-         * Hashes a plaintext password using BCrypt with specified salt rounds.
-         */
-        public static String hashpw(String password, int saltRounds) {
-            // TODO: Implement proper BCrypt hashing using a library
-            // For now, return placeholder (security to be completed later)
-            // In production, use: org.mindrot.jbcrypt.BCrypt.gensalt(saltRounds)
-            return "$2a$" + saltRounds + "$placeholderhash";
-        }
-
-    }
 
     /**
      * Session data class.

@@ -14,6 +14,9 @@ dependencies {
 
     compileOnly ( libs.bluecommands.brigadier )
     compileOnly ( libs.brigadier )
+
+    // v2 upgrade: BCrypt for admin auth
+    implementation ( "org.mindrot:jbcrypt:0.4" )
 }
 
 node {
