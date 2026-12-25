@@ -97,6 +97,9 @@ tasks.processResources {
 tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
     configurations = listOf(shadowInclude)
     archiveFileName.set("BlueMap-${project.version}-forge-1.18.2.jar")
+    // Forge 1.18.2 places Gson on the module path; relocate the bundled copy.
+    relocate("com.google.gson", "de.bluecolored.shadow.gson")
+    relocate("org.apache.commons.logging", "de.bluecolored.shadow.commons.logging")
     relocate("de.bluecolored.bluenbt", "de.bluecolored.shadow.bluenbt")
     relocate("org.spongepowered.configurate", "de.bluecolored.shadow.configurate")
     relocate("io.airlift", "de.bluecolored.shadow.airlift")

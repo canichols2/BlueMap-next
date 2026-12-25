@@ -46,6 +46,7 @@ jobs:
         run: |
           test -n "$(find compatibility/forge-1.18.2/build/libs -maxdepth 1 -name '*.jar' -print -quit)"
           unzip -p compatibility/forge-1.18.2/build/libs/*.jar META-INF/mods.toml | grep -q 'modId=\"bluemap\"'
+          ! unzip -l compatibility/forge-1.18.2/build/libs/*.jar | grep -qE ' com/google/gson/| org/apache/commons/logging/'
       - name: Upload ${{ matrix.profile }} jar
         uses: actions/upload-artifact@v4
         with:
