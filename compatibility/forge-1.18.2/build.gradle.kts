@@ -49,6 +49,7 @@ dependencies {
     implementation("com.github.Querz:NBT:4.0")
     implementation("com.mojang:brigadier:1.0.17")
     shadowInclude("com.flowpowered:flow-math:1.0.3")
+    shadowInclude("com.github.ben-manes.caffeine:caffeine:3.1.8")
     shadowInclude("io.airlift:aircompressor:0.24")
     shadowInclude("org.apache.commons:commons-dbcp2:2.9.0")
     shadowInclude("org.spongepowered:configurate-hocon:4.1.2")
@@ -98,6 +99,7 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
     configurations = listOf(shadowInclude)
     archiveFileName.set("BlueMap-${project.version}-forge-1.18.2.jar")
     // Forge 1.18.2 places Gson on the module path; relocate the bundled copy.
+    relocate("com.github.benmanes.caffeine", "de.bluecolored.shadow.caffeine")
     relocate("com.google.gson", "de.bluecolored.shadow.gson")
     relocate("org.apache.commons.logging", "de.bluecolored.shadow.commons.logging")
     relocate("de.bluecolored.bluenbt", "de.bluecolored.shadow.bluenbt")
