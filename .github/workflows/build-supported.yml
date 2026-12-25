@@ -25,7 +25,7 @@ jobs:
             java: 17
             project: compatibility/fabric-1.18.2
             task: jar
-            artifact_glob: compatibility/fabric-1.18.2/build/libs/*.jar
+            artifact_glob: compatibility/fabric-1.18.2/build/devlibs/*.jar
     steps:
       - name: Checkout
         uses: actions/checkout@v4
