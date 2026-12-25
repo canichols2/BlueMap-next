@@ -26,6 +26,7 @@ package de.bluecolored.bluemap.common.serverinterface;
 
 import de.bluecolored.bluemap.common.debug.DebugDump;
 import de.bluecolored.bluemap.core.util.Key;
+import de.bluecolored.bluemap.common.surface.SurfaceSampler;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -42,6 +43,15 @@ public interface ServerWorld {
     @DebugDump
     default Optional<Key> getDimensionType() {
         return Optional.empty();
+    }
+
+    /**
+     * Samples the active server generator without forcing chunks to be saved.
+     * Platform implementations should override this for preview samples in
+     * chunks that have not been generated yet.
+     */
+    default SurfaceSampler getSurfaceSampler() {
+        return SurfaceSampler.generatedChunks();
     }
 
     /**

@@ -25,10 +25,11 @@
 package de.bluecolored.bluemap.fabric;
 
 import de.bluecolored.bluemap.common.serverinterface.ServerWorld;
+import de.bluecolored.bluemap.common.surface.SurfaceSampler;
 import de.bluecolored.bluemap.core.util.Key;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.levelgen.Heightmap;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
@@ -49,8 +50,7 @@ public class FabricWorld implements ServerWorld {
         MinecraftServer server = Objects.requireNonNull(delegate.getServer());
         this.worldFolder = server.getServerDirectory().resolve(server.getWorldPath(LevelResource.ROOT));
 
-        Identifier id = delegate.dimension().identifier();
-        this.dimension = new Key(id.getNamespace(), id.getPath());
+        this.dimension = dimensionKey(delegate);
     }
 
     @Override
@@ -78,6 +78,89 @@ public class FabricWorld implements ServerWorld {
             if (t instanceof IllegalArgumentException) throw (IllegalArgumentException) t;
             throw new IOException(t);
         }
+    }
+
+
+    @Override
+    public SurfaceSampler getSurfaceSampler() {
+        net.minecraft.server.level.ServerLevel world = delegate.get();
+        if (world == null) return SurfaceSampler.generatedChunks();
+        return SurfaceSampler.activeGenerator((blockX, blockZ) -> sampleGenerator(world, blockX, blockZ));
+    }
+
+
+    /**
+     * Keeps the preview adapter binary/source compatible across Mojang API eras:
+     * the dimension id and generator height method were renamed between 1.18 and
+     * current versions. Reflection is limited to these unstable seams; the rest
+     * of the platform adapter remains strongly typed.
+     */
+    private static Key dimensionKey(net.minecraft.server.level.ServerLevel world) {
+        try {
+            Object dimension = world.dimension();
+            Object id;
+            try {
+                id = dimension.getClass().getMethod("identifier").invoke(dimension);
+            } catch (NoSuchMethodException ignored) {
+                id = dimension.getClass().getMethod("location").invoke(dimension);
+            }
+            return new Key((String) id.getClass().getMethod("getNamespace").invoke(id),
+                    (String) id.getClass().getMethod("getPath").invoke(id));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read dimension id", e);
+        }
+    }
+
+    private static int sampleGenerator(net.minecraft.server.level.ServerLevel world, int blockX, int blockZ) {
+        try {
+            Object chunkSource = world.getChunkSource();
+            Object generator = chunkSource.getClass().getMethod("getGenerator").invoke(chunkSource);
+            for (String methodName : new String[] {"getFirstOccupiedHeight", "getBaseHeight"}) {
+                for (var method : generator.getClass().getMethods()) {
+                    if (!method.getName().equals(methodName) || method.getParameterCount() != 5) continue;
+                    Object[] args = resolveHeightArguments(method.getParameterTypes(), world, chunkSource,
+                            blockX, blockZ);
+                    if (args == null) continue;
+                    Object value = method.invoke(generator, args);
+                    return ((Number) value).intValue();
+                }
+            }
+            throw new NoSuchMethodException("No supported surface-height method");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot sample active generator", e);
+        }
+    }
+
+    private static Object[] resolveHeightArguments(Class<?>[] types, Object world, Object chunkSource,
+                                                   int blockX, int blockZ) {
+        Object[] args = new Object[types.length];
+        int intIndex = 0;
+        for (int i = 0; i < types.length; i++) {
+            Class<?> type = types[i];
+            if (type == int.class) args[i] = intIndex++ == 0 ? blockX : blockZ;
+            else if (type == Heightmap.Types.class) args[i] = Heightmap.Types.WORLD_SURFACE_WG;
+            else if (type.isInstance(world)) args[i] = world;
+            else {
+                args[i] = findContext(type, world, chunkSource);
+                if (args[i] == null) return null;
+            }
+        }
+        return args;
+    }
+
+    private static Object findContext(Class<?> type, Object... owners) {
+        for (Object owner : owners) {
+            for (var method : owner.getClass().getMethods()) {
+                if (method.getParameterCount() != 0 || !type.isAssignableFrom(method.getReturnType())) continue;
+                try {
+                    Object value = method.invoke(owner);
+                    if (value != null) return value;
+                } catch (ReflectiveOperationException ignored) {
+                    // Try the next context accessor.
+                }
+            }
+        }
+        return null;
     }
 
     @Override

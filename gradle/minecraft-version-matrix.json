@@ -1,0 +1,28 @@
+{
+  "minecraft": {
+    "minimum": "1.18.2",
+    "profiles": ["1.18.2", "1.19.4", "1.20.1", "1.21.1", "1.21.4", "1.21.11", "26.1", "26.2", "26.3", "26.4"]
+  },
+  "compatibilityBuilds": {
+    "fabric-1.18.2": {"isolatedProject": "compatibility/fabric-1.18.2", "gradle": "8.5", "java": 17, "compileTask": "compileJava", "build": true, "surfacePreview": true, "runtimeSmoke": true, "sourceSnapshot": "upstream/legacy@0b89c4a3d606a8e308c03a89c7c05997dca91c04", "apiSnapshot": "BlueMapAPI@ec977113495dacd6f2e24239015f4b94b305fc52"},
+    "forge-1.18.2": {"isolatedProject": "compatibility/forge-1.18.2", "gradle": "7.6.4", "java": 17, "compileTask": "compileJava", "build": true, "surfacePreview": true, "runtimeSmoke": true, "sourceSnapshot": "upstream/legacy@0b89c4a3d606a8e308c03a89c7c05997dca91c04", "apiSnapshot": "BlueMapAPI@ec977113495dacd6f2e24239015f4b94b305fc52"}
+  },
+  "engines": {
+    "fabric": {
+      "26.4": {"build": true, "surfacePreview": true},
+      "1.18.2-1.21.11": {"build": false, "surfacePreview": false, "reason": "requires version-specific Loom mappings/source set"}
+    },
+    "forge": {
+      "26.1-26.3": {"build": true, "surfacePreview": true},
+      "1.18.2-1.21.11": {"build": false, "surfacePreview": false, "reason": "requires version-specific ForgeGradle mappings/source set"}
+    },
+    "neoforge": {
+      "26.4": {"build": true, "surfacePreview": true},
+      "1.20.2-1.21.11": {"build": false, "surfacePreview": false, "reason": "requires version-specific NeoGradle mappings/source set"}
+    },
+    "vanilla": {
+      "26.4": {"build": true, "surfacePreview": true, "reason": "covered by Fabric/Forge mapped server adapter"},
+      "1.18.2-1.21.11": {"build": false, "surfacePreview": false, "reason": "no standalone vanilla distribution"}
+    }
+  }
+}

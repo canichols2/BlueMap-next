@@ -99,7 +99,7 @@ public class MapUpdateService extends Thread {
         this.regionFingerprints = new HashMap<>();
         this.watchService = map.getWorld().createRegionWatchService();
         this.verboseLog = verbose ? Logger.global::logInfo : Logger.global::logDebug;
-        this.onFullUpdate = onFullUpdate != null ? onFullUpdate : _ -> {};
+        this.onFullUpdate = onFullUpdate != null ? onFullUpdate : ignored -> {};
     }
 
     @Override

@@ -110,7 +110,6 @@ public class Plugin implements ServerEventListener {
     private RoutingRequestHandler webRequestHandler;
     private Logger webLogger;
 
-
     private Timer timer;
     private Map<String, MapUpdateService> mapUpdateServices;
     private PlayerSkinUpdater skinUpdater;
@@ -236,22 +235,17 @@ public class Plugin implements ServerEventListener {
                                     null;
                             LiveMarkersDataSupplier liveMarkersDataSupplier = new LiveMarkersDataSupplier(map.getMarkerSets());
 
-                            mapRequestHandler = new MapRequestHandler(map, livePlayersDataSupplier, liveMarkersDataSupplier, webserverConfig.isSseEnabled());
+                            var surfaceSampler = serverInterface.getServerWorld(map.getWorld())
+                                    .map(ServerWorld::getSurfaceSampler)
+                                    .orElse(de.bluecolored.bluemap.common.surface.SurfaceSampler.generatedChunks());
+                            mapRequestHandler = new MapRequestHandler(map, livePlayersDataSupplier, liveMarkersDataSupplier, webserverConfig.isSseEnabled(), surfaceSampler);
                         } else {
                             Storage storage = blueMap.getOrLoadStorage(mapConfig.getStorage());
                             mapRequestHandler = new MapRequestHandler(storage.map(id));
                         }
 
-                        // v2 metadata is mounted inside the map handler so the route is exact
-                        // after the parent mount has stripped /maps/{id}.
-                        mapRequestHandler.route("/meta.json", new MetaRequestHandler(
-                                webroot.resolve(id),
-                                serverInterface.getMinecraftVersion(),
-                                true
-                        ));
                         webRequestHandler.mount("/maps/" + id, mapRequestHandler);
                     }
-
 
                     // create web-logger
                     List<Logger> webLoggerList = new ArrayList<>();
@@ -495,16 +489,6 @@ public class Plugin implements ServerEventListener {
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                     }
-                }
-
-                // v2 upgrade: Stop admin handlers
-                if (adminChunkPruneHandler != null) {
-                    Logger.global.logInfo("Shutting down AdminChunkPruneHandler...");
-                    adminChunkPruneHandler.shutdown();
-                }
-                if (chunkyGenerationQueue != null) {
-                    Logger.global.logInfo("Shutting down ChunkyGenerationQueue...");
-                    chunkyGenerationQueue.shutdown();
                 }
 
                 // stop webserver

@@ -28,6 +28,7 @@ import de.bluecolored.bluemap.common.web.http.HttpResponse;
 import de.bluecolored.bluemap.common.web.http.HttpStatusCode;
 import de.bluecolored.bluemap.core.map.BmMap;
 import de.bluecolored.bluemap.core.storage.MapStorage;
+import de.bluecolored.bluemap.common.surface.SurfaceSampler;
 import org.jetbrains.annotations.Nullable;
 
 import com.flowpowered.math.vector.Vector2i;
@@ -49,7 +50,18 @@ public class MapRequestHandler extends RoutingRequestHandler implements Closeabl
             @Nullable Supplier<String> liveMarkerDataSupplier,
             boolean useSSE
     ) {
+        this(map, livePlayersDataSupplier, liveMarkerDataSupplier, useSSE, SurfaceSampler.generatedChunks());
+    }
+
+    public MapRequestHandler(
+            BmMap map,
+            @Nullable Supplier<String> livePlayersDataSupplier,
+            @Nullable Supplier<String> liveMarkerDataSupplier,
+            boolean useSSE,
+            SurfaceSampler surfaceSampler
+    ) {
         this(map.getStorage(), livePlayersDataSupplier, liveMarkerDataSupplier, useSSE);
+        mount("/surface", new SurfaceMapRequestHandler(map.getWorld(), surfaceSampler));
 
         if (useSSE) {
             map.getHiresModelManager().addTileUpdateListener(tile -> onTileUpdate(tile, 0));
@@ -70,7 +82,7 @@ public class MapRequestHandler extends RoutingRequestHandler implements Closeabl
         mount("/", new MapStorageRequestHandler(mapStorage));
 
         if (useSSE) {
-            route("/live/sse", _ -> {
+            route("/live/sse", request -> {
                 HttpResponse response = new HttpResponse(HttpStatusCode.OK);
                 response.setHeader("Content-Type", "text/event-stream");
                 response.setHeader("Cache-Control", "no-store");

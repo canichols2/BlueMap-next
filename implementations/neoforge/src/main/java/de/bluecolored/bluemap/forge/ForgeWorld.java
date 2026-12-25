@@ -25,11 +25,13 @@
 package de.bluecolored.bluemap.forge;
 
 import de.bluecolored.bluemap.common.serverinterface.ServerWorld;
+import de.bluecolored.bluemap.common.surface.SurfaceSampler;
 import de.bluecolored.bluemap.core.util.Key;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -81,6 +83,17 @@ public class ForgeWorld implements ServerWorld {
             if (t instanceof IllegalArgumentException) throw (IllegalArgumentException) t;
             throw new IOException(t);
         }
+    }
+
+
+    @Override
+    public SurfaceSampler getSurfaceSampler() {
+        net.minecraft.server.level.ServerLevel world = delegate.get();
+        if (world == null) return SurfaceSampler.generatedChunks();
+        return SurfaceSampler.activeGenerator((blockX, blockZ) ->
+                world.getChunkSource().getGenerator().getFirstOccupiedHeight(
+                        blockX, blockZ, Heightmap.Types.WORLD_SURFACE_WG, world,
+                        world.getChunkSource().randomState()));
     }
 
     @Override

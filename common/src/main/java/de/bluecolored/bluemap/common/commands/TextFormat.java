@@ -151,11 +151,9 @@ public class TextFormat {
     }
 
     public static Component toComponent(Object object) {
-        return switch (object) {
-            case ComponentLike cl -> cl.asComponent();
-            case null -> Component.text("null");
-            default -> Component.text(object.toString());
-        };
+        if (object == null) return Component.text("null");
+        if (object instanceof ComponentLike) return ((ComponentLike) object).asComponent();
+        return Component.text(object.toString());
     }
 
     public static Component indent(Component component, Component indent) {

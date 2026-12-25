@@ -63,14 +63,14 @@ public class CommandExecutor {
             return new ExecutionResult(0, false);
 
         return CompletableFuture.supplyAsync(match::execute, BlueMap.THREAD_POOL)
-                .thenApply(result -> switch (result) {
-                    case Number n -> n.intValue();
-                    case ComponentLike c -> {
-                        match.getContext().sendMessage(c.asComponent());
-                        yield 1;
+                .thenApply(result -> {
+                    if (result instanceof Number) return ((Number) result).intValue();
+                    if (result instanceof ComponentLike) {
+                        match.getContext().sendMessage(((ComponentLike) result).asComponent());
+                        return 1;
                     }
-                    case Boolean b -> b ? 1 : 0;
-                    case null, default -> 1;
+                    if (result instanceof Boolean) return ((Boolean) result) ? 1 : 0;
+                    return 1;
                 })
                 .exceptionally(e -> {
                     Logger.global.logError("Command execution for '%s' failed".formatted(parseResult.getInput()), e);

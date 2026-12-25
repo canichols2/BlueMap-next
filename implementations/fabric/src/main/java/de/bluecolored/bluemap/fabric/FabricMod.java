@@ -95,7 +95,7 @@ public class FabricMod implements ModInitializer, Server {
         BrigadierAdapter<CommandSource, CommandSourceStack> adapter = new FabricBrigadierAdapter(contextConverter);
 
         //register commands
-        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) ->
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 BrigadierBridge.createCommandNodes(
                         Commands.create(pluginInstance),
                         new BrigadierExecutionHandler(pluginInstance),
@@ -119,12 +119,12 @@ public class FabricMod implements ModInitializer, Server {
             }, "BlueMap-Plugin-Loading").start();
         });
 
-        ServerLifecycleEvents.SERVER_STOPPING.register((MinecraftServer _) -> {
+        ServerLifecycleEvents.SERVER_STOPPING.register((MinecraftServer server) -> {
             pluginInstance.unload();
             Logger.global.logInfo("BlueMap unloaded!");
         });
 
-        ServerPlayConnectionEvents.JOIN.register((handler, _, server) -> {
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             this.onPlayerJoin(server, handler.getPlayer());
         });
 

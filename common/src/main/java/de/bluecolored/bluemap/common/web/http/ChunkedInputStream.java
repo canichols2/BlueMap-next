@@ -171,13 +171,17 @@ public class ChunkedInputStream extends InputStream {
     }
 
     private void ensureOpen() throws IOException {
-        switch (exception) {
-            case LimitExceededException _ -> throw new LimitExceededException();
-            case EOFException _ -> throw new EOFException();
-            case HttpRequestException e -> throw new HttpRequestException(e.getStatus(), e.getMessage(), e);
-            case IOException _ -> throw new IOException(exception.getMessage(), exception);
-            case null -> {}
+        if (exception == null) {
+            if (closed) throw new IOException("Stream closed");
+            return;
         }
+        if (exception instanceof LimitExceededException) throw new LimitExceededException();
+        if (exception instanceof EOFException) throw new EOFException();
+        if (exception instanceof HttpRequestException) {
+            HttpRequestException requestException = (HttpRequestException) exception;
+            throw new HttpRequestException(requestException.getStatus(), requestException.getMessage(), requestException);
+        }
+        if (exception instanceof IOException) throw new IOException(exception.getMessage(), exception);
         if (closed) throw new IOException("Stream closed");
     }
 
