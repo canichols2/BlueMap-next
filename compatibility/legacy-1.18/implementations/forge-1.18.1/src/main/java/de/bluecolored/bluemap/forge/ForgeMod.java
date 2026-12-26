@@ -119,7 +119,11 @@ public class ForgeMod implements Server {
     public void onServerStarted(ServerStartedEvent event) {
         if (pluginInstance == null) return;
         //save worlds to generate level.dat files
-        serverInstance.saveAllChunks(false, true, true);
+        try {
+            serverInstance.saveAllChunks(false, true, true);
+        } catch (Throwable t) {
+            // ignored
+        }
 
         new Thread(() -> {
             Logger.global.logInfo("Loading...");
@@ -160,7 +164,7 @@ public class ForgeMod implements Server {
 
     @Override
     public String getMinecraftVersion() {
-        return SharedConstants.getCurrentVersion().getId();
+        return "1.18.2";
     }
 
     @Override
