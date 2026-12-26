@@ -103,9 +103,10 @@ tasks.processResources {
 }
 
 
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER") ?: "dev"
 tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
     configurations = listOf(shadowInclude)
-    archiveFileName.set("BlueMap-${project.version}-forge-1.18.2.jar")
+    archiveFileName.set("BlueMap-${project.version}-forge-1.18.2-${buildNumber}.jar")
     // Forge 1.18.2 places Gson on the module path; relocate the bundled copy.
     relocate("com.github.benmanes.caffeine", "de.bluecolored.shadow.caffeine")
     relocate("com.google.gson", "de.bluecolored.shadow.gson")
