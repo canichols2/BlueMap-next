@@ -180,8 +180,23 @@ public class ForgeMod implements Server {
     @Override
     public Collection<ServerWorld> getLoadedServerWorlds() {
         Collection<ServerWorld> loadedWorlds = new ArrayList<>(3);
-        for (ServerLevel serverWorld : serverInstance.getAllLevels()) {
-            loadedWorlds.add(worlds.get(serverWorld));
+        Iterable<ServerLevel> levels = null;
+        try {
+            levels = serverInstance.getAllLevels();
+        } catch (Throwable t1) {
+            try {
+                levels = (Iterable<ServerLevel>) serverInstance.getClass().getMethod("getLevels").invoke(serverInstance);
+            } catch (Throwable t2) {
+                try {
+                    levels = (Iterable<ServerLevel>) serverInstance.getClass().getMethod("m_129879_").invoke(serverInstance);
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (levels != null) {
+            for (ServerLevel serverWorld : levels) {
+                ServerWorld sw = worlds.get(serverWorld);
+                if (sw != null) loadedWorlds.add(sw);
+            }
         }
         return loadedWorlds;
     }
