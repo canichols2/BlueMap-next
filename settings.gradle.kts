@@ -23,7 +23,7 @@ include(":core")
 include(":common")
 
 implementation("cli")
-implementation("fabric")
+// implementation(":fabric")  # Temporarily excluded - requires Java 25, Forge build uses Java 17
 implementation("forge")
 implementation("neoforge")
 implementation("paper")

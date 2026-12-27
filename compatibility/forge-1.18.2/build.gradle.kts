@@ -117,4 +117,21 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
     relocate("net.jpountz", "de.bluecolored.shadow.jpountz")
 }
 
-tasks.named("build") { dependsOn("shadowJar") }
+// Reobfuscate the shadowed jar (official -> SRG names) so it runs on a production
+// Forge 1.18.2 server (production runtime exposes SRG names, not Mojang names).
+@Suppress("UNCHECKED_CAST")
+val reobfContainer = extensions.getByName("reobf")
+        as org.gradle.api.NamedDomainObjectContainer<Any>
+reobfContainer.create("shadowJar")
+
+// The reobfuscated shadow-jar is the shippable artifact; copy it over the numbered
+// jar name in build/libs so only the production-ready jar is published.
+val releaseJar = tasks.register<Copy>("releaseJar") {
+    group = "release"
+    dependsOn("reobfShadowJar")
+    from(layout.buildDirectory.file("reobfShadowJar/output.jar"))
+    into(layout.buildDirectory.dir("libs"))
+    rename { "BlueMap-${project.version}-forge-1.18.2-${buildNumber}.jar" }
+}
+
+tasks.named("build") { dependsOn(releaseJar) }

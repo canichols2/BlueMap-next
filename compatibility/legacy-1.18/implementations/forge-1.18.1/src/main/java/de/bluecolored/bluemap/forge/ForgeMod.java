@@ -188,7 +188,7 @@ public class ForgeMod implements Server {
                 levels = (Iterable<ServerLevel>) serverInstance.getClass().getMethod("getLevels").invoke(serverInstance);
             } catch (Throwable t2) {
                 try {
-                    levels = (Iterable<ServerLevel>) serverInstance.getClass().getMethod("m_129879_").invoke(serverInstance);
+                    levels = (Iterable<ServerLevel>) serverInstance.getClass().getMethod("m_129785_").invoke(serverInstance);
                 } catch (Throwable ignored) {}
             }
         }

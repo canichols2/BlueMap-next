@@ -19,13 +19,13 @@ jobs:
           - profile: forge-1.18.2
             java: 17
             project: compatibility/forge-1.18.2
-            task: shadowJar
-            artifact_glob: compatibility/forge-1.18.2/build/libs/*.jar
+            task: releaseJar
+            artifact_glob: compatibility/forge-1.18.2/build/libs/BlueMap-*-forge-1.18.2-*.jar
           - profile: fabric-1.18.2
             java: 17
             project: compatibility/fabric-1.18.2
-            task: jar
-            artifact_glob: compatibility/fabric-1.18.2/build/devlibs/*.jar
+            task: remapJar
+            artifact_glob: compatibility/fabric-1.18.2/build/libs/BlueMap-*-fabric-1.18.2-*.jar
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,9 +44,19 @@ jobs:
       - name: Verify Forge 1.18.2 artifact
         if: ${{ matrix.profile == 'forge-1.18.2' }}
         run: |
-          test -n "$(find compatibility/forge-1.18.2/build/libs -maxdepth 1 -name '*.jar' -print -quit)"
-          unzip -p compatibility/forge-1.18.2/build/libs/*.jar META-INF/mods.toml | grep -q 'modId=\"bluemap\"'
-          ! unzip -l compatibility/forge-1.18.2/build/libs/*.jar | grep -qE ' com/google/gson/| org/apache/commons/logging/'
+          JAR=$(ls compatibility/forge-1.18.2/build/libs/BlueMap-*-forge-1.18.2-*.jar)
+          test -n "$JAR"
+          unzip -p "$JAR" META-INF/mods.toml | grep -q 'modId="bluemap"'
+          unzip -l "$JAR" | grep -q 'de/bluecolored/bluemap/webapp.zip'
+          unzip -l "$JAR" | grep -q 'de/bluecolored/bluemap/resourceExtensions.zip'
+          ! unzip -l "$JAR" | grep -qE ' com/google/gson/| org/apache/commons/logging/'
+      - name: Verify Fabric 1.18.2 artifact
+        if: ${{ matrix.profile == 'fabric-1.18.2' }}
+        run: |
+          JAR=$(ls compatibility/fabric-1.18.2/build/libs/BlueMap-*-fabric-1.18.2-*.jar)
+          test -n "$JAR"
+          unzip -p "$JAR" fabric.mod.json | grep -q '"id": "bluemap"'
+          unzip -l "$JAR" | grep -q 'de/bluecolored/bluemap/webapp.zip'
       - name: Upload ${{ matrix.profile }} jar
         uses: actions/upload-artifact@v4
         with:
